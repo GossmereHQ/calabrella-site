@@ -1,0 +1,54 @@
+name: Calabrella Pages - manual release only
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: calabrella-pages
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate static release allowlist
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=$(mktemp)
+          actual=$(mktemp)
+          printf '%s\n' \
+            .nojekyll \
+            attrazioni/index.html aziende/index.html \
+            brand/header.jpeg brand/logo.jpeg \
+            gastronomia/anteprima/index.html index.html mappa/index.html \
+            ospitalita/anteprima/index.html ospitalita/gastronomia/index.html \
+            ospitalita/index.html ospitalita/mista/anteprima/index.html \
+            ospitalita/ricettiva/index.html robots.txt specialita/index.html \
+            style.css territorio/index.html tokens.css | sort > "$expected"
+          find . -type f -not -path './.git/*' -not -path './.github/*' -printf '%P\n' | sort > "$actual"
+          diff -u "$expected" "$actual"
+          grep -q 'Disallow: /' robots.txt
+          if grep -REin 'localhost|127[.]0[.]0[.]1|file://|<form([[:space:]>])' --include='*.html' -- .; then
+            echo 'Blocked active or local content in static pages'
+            exit 1
+          fi
+          echo 'CALABRELLA_STATIC_ALLOWLIST_PASS'
+  deploy:
+    needs: audit
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
