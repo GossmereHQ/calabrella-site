@@ -20,7 +20,7 @@ jobs:
           printf '%s\n' \
             .nojekyll \
             attrazioni/index.html aziende/index.html \
-            brand/header.jpeg brand/logo.jpeg \
+            brand/calabrella_logo_2.jpeg brand/header.jpeg brand/logo.jpeg \
             gastronomia/anteprima/index.html index.html mappa/index.html \
             ospitalita/anteprima/index.html ospitalita/gastronomia/index.html \
             ospitalita/index.html ospitalita/mista/anteprima/index.html \
